@@ -48,7 +48,7 @@ export const FRAMEWORKS: Framework[] = [
     name: "Commitment & Consistency",
     category: "Persuasion (Cialdini)",
     description: "Anchor on prior commitments so the next step feels consistent.",
-    signals: ["habit", "follow through", "consistency", "commit", "stick", "goal", "discipline"],
+    signals: ["habit", "follow through", "consistency", "commit", "commitment", "stick", "goal", "discipline"],
     wrap: (query) =>
       `Context: I've already taken small steps toward this and want to stay consistent with that direction.\n` +
       `Request: ${q(query)}\n` +
@@ -130,7 +130,7 @@ export const FRAMEWORKS: Framework[] = [
     name: "Inversion",
     category: "Reasoning",
     description: "Solve forward by first asking how to guarantee failure.",
-    signals: ["avoid", "fail", "risk", "what could go wrong", "prevent", "mistake", "pitfall"],
+    signals: ["avoid", "fail", "failure", "risk", "risky", "what could go wrong", "prevent", "mistake", "pitfall"],
     wrap: (query) =>
       `Apply inversion to the following.\n\n` +
       `Query: ${q(query)}\n\n` +
@@ -212,6 +212,19 @@ export interface SelectionResult {
 }
 
 /**
+ * True when `signal` appears in `query` as a word or phrase of its own, allowing
+ * plural and verb endings (plan, plans, planned, planning). A plain substring
+ * test found "now" in "known" and "ask" in "task". Both arguments lowercase.
+ */
+function hasSignal(query: string, signal: string): boolean {
+  const text = signal.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const word = text.endsWith("e")
+    ? `${text.slice(0, -1)}(?:e|es|ed|ing)`
+    : `${text}(?:s|es|${text.slice(-1)}?(?:ed|ing))?`;
+  return new RegExp(`\\b${word}\\b`).test(query);
+}
+
+/**
  * Select the optimal framework for a raw query.
  *
  * This is Kairos's differentiator: framework-selection-as-a-tool. The heuristic
@@ -226,7 +239,7 @@ export function selectFramework(rawQuery: string): SelectionResult {
   const scores = FRAMEWORKS.map((f) => {
     let score = 0;
     for (const signal of f.signals) {
-      if (query.includes(signal)) score += 2;
+      if (hasSignal(query, signal)) score += 2;
     }
     return { id: f.id, score };
   }).sort((a, b) => b.score - a.score);
@@ -247,7 +260,7 @@ export function selectFramework(rawQuery: string): SelectionResult {
       rationale = `No strong signal matched; "${chosen.name}" chosen as the safe default to clarify intent first.`;
     }
   } else {
-    const matched = chosen.signals.filter((s) => query.includes(s));
+    const matched = chosen.signals.filter((s) => hasSignal(query, s));
     rationale = `"${chosen.name}" matched on: ${matched.join(", ")}.`;
   }
 
