@@ -70,6 +70,27 @@ describe("selectFramework", () => {
     expect(selectFramework("React vs Vue").framework.id).toBe("steelman");
   });
 
+  it.each([
+    ["Is this a known C2 server?", "scarcity"], // "now" in "known"
+    ["Is this scheduled task malicious?", "reciprocity"], // "ask" in "task"
+    ["Describe the ideal planet", "scamper"], // "idea" in "ideal"
+  ])("does not match a signal inside another word: %s", (query, wrong) => {
+    const r = selectFramework(query);
+    expect(r.framework.id).not.toBe(wrong);
+    expect(r.scores.every((s) => s.score === 0)).toBe(true);
+  });
+
+  it.each([
+    ["I need it now", "scarcity"],
+    ["who asked first", "reciprocity"],
+    ["planning the next quarter", "pre-mortem"],
+    ["improving our onboarding", "scamper"],
+    ["what are the best practices", "social-proof"],
+    ["a commitment I made", "commitment"],
+  ])("still matches whole words and their endings: %s", (query, id) => {
+    expect(selectFramework(query).framework.id).toBe(id);
+  });
+
   it("always returns a rationale and a sorted score list", () => {
     const r = selectFramework("how do experts cite credible research");
     expect(r.rationale).toBeTruthy();
